@@ -11,13 +11,13 @@
 ### npm
 
 ```
-npm install -S @styzy/vue-tmap
+npm install -S git@github.com:zhanglingqi98/vue-tmap.git
 ```
 
 ### yarn
 
 ```bash
-yarn add @styzy/vue-tmap
+yarn add git@github.com:zhanglingqi98/vue-tmap.git
 ```
 
 ## 使用

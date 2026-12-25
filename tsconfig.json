@@ -24,6 +24,7 @@
 		"types/index.d.ts",
 		"src/**/*.ts",
 		"src/**/*.tsx",
+		"src/**/*.js",
 		"src/**/*.vue",
 		"test/**/*.ts",
 		"test/**/*.tsx",
