@@ -71,7 +71,8 @@ export default {
 	data() {
 		return {
 			TMap: null,
-			tMap: null
+			tMap: null,
+			mapMode: 'road'
 		}
 	},
 	/**
@@ -94,20 +95,23 @@ export default {
 			// 1. 等待 SDK 加载完成
 			this.TMap = await loader.load()
 
-			// 2. 合并全局参数和组件透传属性，并做字段规范化
-			const options = normalizeMapOptions(
-				this.TMap,
-				Object.assign({}, TMapManager.globalMapOptions, this.$attrs)
+			// 2. 合并全局参数和组件透传属性，并记下最终地图模式
+			const mergedOptions = Object.assign(
+				{},
+				TMapManager.globalMapOptions,
+				this.$attrs
 			)
+			this.mapMode = mergedOptions.mapMode || 'road'
 
-			// 3. 创建地图实例并绑定事件、属性监听
+			// 3. 规范化初始化参数后创建地图实例
+			const options = normalizeMapOptions(this.TMap, mergedOptions)
 			this.tMap = new this.TMap.Map(this.$refs.tMap, options)
 
 			listenerProxy(this.tMap, this)
 			watchProps(this.tMap, this, watchedProps)
 
-			// 4. 按公路 / 水路模式应用底图样式
-			await applyMapModeStyle(this.tMap, this.$attrs.mapMode)
+			// 4. 按公路 / 水路模式应用底图样式，优先使用合并后的 mapMode
+			await applyMapModeStyle(this.tMap, this.mapMode)
 
 			this.$emit('init', this.tMap, this.TMap)
 		},
