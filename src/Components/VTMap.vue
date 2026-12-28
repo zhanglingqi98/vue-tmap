@@ -134,6 +134,9 @@ export default {
 
 <style lang="stylus" scoped>
 .v-tmap-ctn
+	// 形成独立 stacking context（层叠上下文），把腾讯地图内部 z-index 限制在组件内，避免盖住业务侧浮层按钮
+	position relative
+	z-index 0
 	height 100%
 	.v-tmap
 		height 100%
