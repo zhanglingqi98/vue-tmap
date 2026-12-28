@@ -233,11 +233,58 @@ function toDotPoints(data, styleObject) {
 }
 
 /**
+ * 从散点对象中还原业务点数据。
+ * 腾讯 DotPoint（散点数据）点击空白处时会返回 null，需要先判空。
+ * @param {object|null} dot 散点对象
+ * @param {Array} originData 业务侧原始点列表
+ * @returns {object|null} 业务点数据
+ */
+function getMassMarkBusinessData(dot, originData) {
+	// 1. 未拾取到散点时直接返回
+	if (!dot) return null
+
+	// 2. 优先使用写入散点时挂上的原始业务对象
+	if (dot.properties) return dot.properties
+
+	// 3. SDK 丢掉扩展字段时，按经纬度回查业务点
+	if (Array.isArray(originData) && dot.lng != null && dot.lat != null) {
+		const matched = originData.find(item => {
+			if (!item) return false
+			const raw = item.lnglat || item.position || item
+			let lng
+			let lat
+
+			if (Array.isArray(raw) && raw.length >= 2) {
+				lng = Number(raw[0])
+				lat = Number(raw[1])
+			} else if (raw && raw.lng != null && raw.lat != null) {
+				lng = Number(raw.lng)
+				lat = Number(raw.lat)
+			} else if (item.lng != null && item.lat != null) {
+				lng = Number(item.lng)
+				lat = Number(item.lat)
+			} else if (item.lon != null && item.lat != null) {
+				lng = Number(item.lon)
+				lat = Number(item.lat)
+			} else {
+				return false
+			}
+
+			return lng === Number(dot.lng) && lat === Number(dot.lat)
+		})
+		if (matched) return matched
+	}
+
+	return dot
+}
+
+/**
  * 把散点图点击事件整理成带业务数据的结构。
  * @param {object} event 散点图原始点击事件
+ * @param {Array} originData 业务侧原始点列表
  * @returns {object} 点击事件
  */
-function normalizeMassMarksEvent(event) {
+function normalizeMassMarksEvent(event, originData) {
 	// 1. 空事件直接返回
 	if (!event || typeof event !== 'object') return event
 
@@ -250,7 +297,7 @@ function normalizeMassMarksEvent(event) {
 		event.dot ||
 		event.geometry ||
 		null
-	const data = (dot && (dot.properties || dot)) || null
+	const data = getMassMarkBusinessData(dot, originData)
 
 	return {
 		data,
@@ -264,7 +311,8 @@ export default {
 	inject: ['getMap'],
 	data() {
 		return {
-			marker: null
+			marker: null,
+			originData: []
 		}
 	},
 	watch: {
@@ -272,9 +320,10 @@ export default {
 		 * 数据变化后刷新散点。
 		 */
 		'$attrs.data'(value) {
+			this.originData = Array.isArray(value) ? value : []
 			if (!this.marker) return
 			this.marker.setData(
-				toDotPoints(value || [], this.$attrs.styleObject)
+				toDotPoints(this.originData, this.$attrs.styleObject)
 			)
 		},
 		/**
@@ -283,9 +332,7 @@ export default {
 		'$attrs.styleObject'(value) {
 			if (!this.marker) return
 			this.marker.setStyles(toDotStyles(value || {}).styles)
-			this.marker.setData(
-				toDotPoints(this.$attrs.data || [], value || {})
-			)
+			this.marker.setData(toDotPoints(this.originData, value || {}))
 		},
 		/**
 		 * 显隐变化后切换图层显示状态。
@@ -372,12 +419,28 @@ export default {
 				maxZoom: viewOptions.maxZoom,
 				zIndex: viewOptions.zIndex
 			})
+			this.originData = Array.isArray(this.$attrs.data)
+				? this.$attrs.data
+				: []
 			this.marker.setData(
-				toDotPoints(this.$attrs.data || [], this.$attrs.styleObject)
+				toDotPoints(this.originData, this.$attrs.styleObject)
 			)
 			this.marker.on('click', event => {
-				this.$emit('click', normalizeMassMarksEvent(event))
+				this._handleDotClick(event)
 			})
+		},
+		/**
+		 * 处理散点点击。空白处点击时腾讯会返回空点，此时不向业务抛事件。
+		 * @param {object} event 散点图原始点击事件
+		 */
+		_handleDotClick(event) {
+			// 1. 还原业务点数据
+			const payload = normalizeMassMarksEvent(event, this.originData)
+
+			// 2. 未点中散点时直接忽略，避免业务侧读取空对象
+			if (!payload || !payload.data) return
+
+			this.$emit('click', payload)
 		},
 		/**
 		 * 等待地图就绪后把散点图层加到地图上。
