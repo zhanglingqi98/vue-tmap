@@ -34,6 +34,45 @@ export function toLatLng(TMap, position) {
 }
 
 /**
+ * 将坐标转换成业务层沿用的 { lng, lat } 对象。
+ * @param {Array|object} position 原始坐标或 LatLng
+ * @returns {{ lng: number, lat: number }|null} 统一坐标对象
+ */
+export function toLngLat(position) {
+	// 1. 空值直接返回
+	if (!position) return null
+
+	// 2. 数组按 [经度, 纬度] 解析
+	if (Array.isArray(position) && position.length >= 2) {
+		return {
+			lng: Number(position[0]),
+			lat: Number(position[1])
+		}
+	}
+
+	// 3. LatLng 优先走 getter
+	if (
+		typeof position.getLat === 'function' &&
+		typeof position.getLng === 'function'
+	) {
+		return {
+			lng: position.getLng(),
+			lat: position.getLat()
+		}
+	}
+
+	// 4. 普通对象读取 lng / lat
+	if (position.lat != null && position.lng != null) {
+		return {
+			lng: Number(position.lng),
+			lat: Number(position.lat)
+		}
+	}
+
+	return null
+}
+
+/**
  * 将坐标转换为 [经度, 纬度] 数组，便于业务层继续使用原有数据结构。
  * @param {Array|object} position 原始坐标或 LatLng
  * @returns {Array|null} [lng, lat]，无法识别时返回 null
@@ -101,4 +140,25 @@ export function toOffset(offset) {
 	}
 
 	return { x: Number(offset.x) || 0, y: Number(offset.y) || 0 }
+}
+
+/**
+ * 从多边形覆盖物中读取业务侧路径。
+ * @param {object} polygon 多边形覆盖物或编辑结果
+ * @returns {Array<{ lng: number, lat: number }>} 路径点列表
+ */
+export function getPolygonPath(polygon) {
+	// 1. 优先读取编辑器返回的 paths
+	const rawPath =
+		(polygon && polygon.paths) ||
+		(polygon &&
+			polygon.geometries &&
+			polygon.geometries[0] &&
+			polygon.geometries[0].paths) ||
+		[]
+
+	const path = Array.isArray(rawPath[0]) ? rawPath[0] : rawPath
+
+	// 2. 统一转成 { lng, lat }，方便原有保存逻辑继续使用
+	return path.map(point => toLngLat(point)).filter(Boolean)
 }

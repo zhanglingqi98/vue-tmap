@@ -1,6 +1,11 @@
 import loader from './loader'
 import Components from './Components'
 import { version } from './config'
+import {
+	toLatLng as convertToLatLng,
+	toLngLat as convertToLngLat,
+	getPolygonPath as readPolygonPath
+} from './utils/coord'
 
 let _globalMapOptions = {}
 
@@ -49,5 +54,36 @@ export default class TMapManager {
 
 		return await loader.load()
 	}
+	/**
+	 * 把业务坐标转换成腾讯地图 LatLng。
+	 * @param TMap 腾讯地图 SDK 命名空间
+	 * @param position 原始坐标，支持 [lng, lat] 或 { lng, lat }
+	 * @returns LatLng 实例，无法识别时返回 null
+	 */
+	static toLatLng(TMap: any, position: any) {
+		return convertToLatLng(TMap, position)
+	}
+	/**
+	 * 把坐标转换成业务层沿用的 { lng, lat }。
+	 * @param position 原始坐标或 LatLng
+	 * @returns 统一坐标对象，无法识别时返回 null
+	 */
+	static toLngLat(position: any) {
+		return convertToLngLat(position)
+	}
+	/**
+	 * 从多边形覆盖物中读取路径点。
+	 * @param polygon 多边形覆盖物或编辑结果
+	 * @returns 路径点列表
+	 */
+	static getPolygonPath(polygon: any) {
+		return readPolygonPath(polygon)
+	}
 	constructor() {}
+}
+
+export {
+	convertToLatLng as toLatLng,
+	convertToLngLat as toLngLat,
+	readPolygonPath as getPolygonPath
 }

@@ -70,7 +70,7 @@ type InitOptions = TMapLoaderConfigOptions & {
 
 type GlobalMapOptions = Record<string, any>
 
-declare module '@styzy/vue-tmap' {
+declare module '@zhanglingqi98/vue-tmap' {
 	import { PluginFunction } from 'vue'
 
 	/**
@@ -108,5 +108,27 @@ declare module '@styzy/vue-tmap' {
 		 * @param options 腾讯地图 SDK 加载器配置项
 		 */
 		static initTMap(options: InitOptions): Promise<TMap>
+		/**
+		 * 把业务坐标转换成腾讯地图 LatLng
+		 */
+		static toLatLng(TMap: TMap, position: any): any
+		/**
+		 * 把坐标转换成业务层沿用的 { lng, lat }
+		 */
+		static toLngLat(position: any): { lng: number; lat: number } | null
+		/**
+		 * 从多边形覆盖物中读取路径点
+		 */
+		static getPolygonPath(
+			polygon: any
+		): Array<{ lng: number; lat: number }>
 	}
+
+	export function toLatLng(TMap: TMap, position: any): any
+	export function toLngLat(
+		position: any
+	): { lng: number; lat: number } | null
+	export function getPolygonPath(
+		polygon: any
+	): Array<{ lng: number; lat: number }>
 }

@@ -3,7 +3,14 @@ export { default as listenerProxy } from './listenerProxy'
 export { default as typeOf } from './typeOf'
 export { default as watchProps } from './watchProps'
 export { default as waitForMap } from './waitForMap'
-export { toLatLng, toLngLatArray, toLatLngPath, toOffset } from './coord'
+export {
+	toLatLng,
+	toLngLat,
+	toLngLatArray,
+	toLatLngPath,
+	toOffset,
+	getPolygonPath
+} from './coord'
 export { withOpacity } from './color'
 export {
 	normalizeMapOptions,

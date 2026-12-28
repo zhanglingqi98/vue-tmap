@@ -31,7 +31,7 @@ import Vue from 'vue'
 import App from './App.vue'
 import router from './router'
 import store from './store'
-import VueTMap from '@styzy/vue-tmap'
+import VueTMap from '@zhanglingqi98/vue-tmap'
 
 Vue.config.productionTip = false
 

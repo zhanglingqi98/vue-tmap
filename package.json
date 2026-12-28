@@ -1,5 +1,5 @@
 {
-	"name": "@styzy/vue-tmap",
+	"name": "@zhanglingqi98/vue-tmap",
 	"version": "1.4.2",
 	"private": false,
 	"description": "A Tencent Map Plugin For Vue.js",
@@ -10,18 +10,17 @@
 		"plugin"
 	],
 	"license": "MIT",
+	"homepage": "https://github.com/zhanglingqi98/vue-tmap",
 	"repository": {
 		"type": "git",
-		"url": "git+ssh://git@github.com/styzy/vue-amap.git"
+		"url": "git+ssh://git@github.com/zhanglingqi98/vue-tmap.git"
 	},
 	"bugs": {
-		"url": "https://github.com/styzy/vue-amap/issues",
-		"email": "styzyreal@126.com"
+		"url": "https://github.com/zhanglingqi98/vue-tmap/issues"
 	},
 	"author": {
-		"name": "STYZY",
-		"email": "styzyreal@126.com",
-		"url": "https://our.styzy.cn"
+		"name": "King bug",
+		"url": "https://github.com/zhanglingqi98"
 	},
 	"scripts": {
 		"dev": "vue-cli-service serve --open",

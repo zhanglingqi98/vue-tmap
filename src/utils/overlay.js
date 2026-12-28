@@ -73,8 +73,96 @@ const WATER_STYLE_META_URL =
 	'https://vectorsdk.map.qq.com/fileupdate/jsapi/style?autoup=1&id=' +
 	LIGHT_STYLE_ID +
 	'&version=-1'
+// 水面、海域填充色，使用明确的蓝色
+const WATER_FILL_COLOR = '#3D9BE9'
+// 水系岸线颜色，比填充色略深，便于分辨河道边界
+const WATER_LINE_COLOR = '#2B86D1'
 
 let waterStylePromise = null
+
+/**
+ * 把十六进制颜色转成腾讯地图样式使用的 ABGR（蓝绿红透明度）整数。
+ * @param {string} hex 颜色值，支持 #RGB、#RRGGBB
+ * @param {number} alpha 透明度，取值 0~255，默认不透明
+ * @returns {number} 有符号 32 位颜色整数
+ */
+function hexToAbgrInt(hex, alpha = 255) {
+	// 1. 规范化十六进制文本
+	let value = String(hex || '').replace('#', '')
+	if (value.length === 3) {
+		value = value
+			.split('')
+			.map(item => item + item)
+			.join('')
+	}
+
+	// 2. 拆出 RGB 通道
+	const r = parseInt(value.slice(0, 2), 16) || 0
+	const g = parseInt(value.slice(2, 4), 16) || 0
+	const b = parseInt(value.slice(4, 6), 16) || 0
+
+	// 3. 按 ABGR 打包，并转成样式 JSON 使用的有符号整数
+	const packed =
+		((alpha & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255)
+	return packed | 0
+}
+
+/**
+ * 判断是否为水面或海域面样式。
+ * @param {string} styleName 样式名称
+ * @returns {boolean} 是否为水系面
+ */
+function isWaterRegionStyle(styleName) {
+	return /^(water|water_0|seaarea)$/.test(styleName || '')
+}
+
+/**
+ * 判断是否为水系岸线样式。
+ * @param {string} styleName 样式名称
+ * @returns {boolean} 是否为水系线
+ */
+function isWaterLineStyle(styleName) {
+	return /water/.test(styleName || '')
+}
+
+/**
+ * 把水面、海域填充改成蓝色。
+ * @param {object} regionStyles 面样式集合
+ */
+function paintWaterRegionStyles(regionStyles) {
+	const fillColor = hexToAbgrInt(WATER_FILL_COLOR)
+
+	Object.keys(regionStyles || {}).forEach(key => {
+		;(regionStyles[key] || []).forEach(item => {
+			// 1. 只改水系面，陆地、绿地、建筑保持原色
+			if (!isWaterRegionStyle(item.stylename)) return
+
+			// 2. 填充和边线都改成蓝色，避免岸边残留旧色
+			item.color_fill = fillColor
+			item.color_side = fillColor
+		})
+	})
+}
+
+/**
+ * 把水系岸线改成配套蓝色。
+ * @param {object} lineStyles 线样式集合
+ */
+function paintWaterLineStyles(lineStyles) {
+	const lineColor = hexToAbgrInt(WATER_LINE_COLOR)
+
+	Object.keys(lineStyles || {}).forEach(key => {
+		;(lineStyles[key] || []).forEach(item => {
+			// 1. 只改水系线，行政边界保持原色
+			if (!isWaterLineStyle(item.stylename)) return
+
+			item.color_fill = lineColor
+			if (item.color_side != null) {
+				item.color_side = lineColor
+			}
+		})
+	})
+}
 
 /**
  * 判断水路模式是否需要保留这条线。
@@ -164,7 +252,11 @@ function loadWaterMapStyle() {
 		const styleJson = await styleResponse.json()
 		const style = JSON.parse(JSON.stringify(styleJson.data || styleJson))
 
-		// 3. 去掉道路线和交通标注，只保留底面、水系和地名
+		// 3. 把水面、海域和水系岸线改成蓝色
+		paintWaterRegionStyles(style.regionStyles)
+		paintWaterLineStyles(style.lineStyles)
+
+		// 4. 去掉道路线和交通标注，只保留底面、水系和地名
 		hideWaterLineStyles(style.lineStyles)
 		hideWaterLabelStyles(style.labelStyles)
 		hideWaterPointStyles(style.pointStyles)
