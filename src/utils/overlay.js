@@ -537,23 +537,56 @@ export function createMultiMarker(TMap, attrs = {}) {
 		styleOptions.anchor = toOffset(attrs.anchor)
 	}
 
-	// 2. 组装单点图层
+	// 2. 组装单点图层；没有标题时不要写入 content，否则腾讯地图会把 undefined 画成文字
+	const geometry = position
+		? {
+				id: MARKER_GEOMETRY_ID,
+				styleId: MARKER_STYLE_ID,
+				position,
+				properties: attrs.extData || {}
+		  }
+		: null
+	const markerContent = getMarkerContent(attrs)
+	if (geometry && markerContent) {
+		geometry.content = markerContent
+	}
+
 	return new TMap.MultiMarker({
 		styles: {
 			[MARKER_STYLE_ID]: new TMap.MarkerStyle(styleOptions)
 		},
-		geometries: position
-			? [
-					{
-						id: MARKER_GEOMETRY_ID,
-						styleId: MARKER_STYLE_ID,
-						position,
-						properties: attrs.extData || {},
-						content: attrs.title || attrs.label || undefined
-					}
-			  ]
-			: []
+		geometries: geometry ? [geometry] : []
 	})
+}
+
+/**
+ * 读取标记要显示的文本。
+ * 只接受字符串，避免把空值或对象转成页面上的异常文字。
+ * @param {object} attrs 组件透传属性
+ * @returns {string} 标记文本，没有可用文本时返回空字符串
+ */
+function getMarkerContent(attrs = {}) {
+	// 1. 优先使用 title
+	if (typeof attrs.title === 'string' && attrs.title) {
+		return attrs.title
+	}
+
+	// 2. 兼容字符串 label
+	if (typeof attrs.label === 'string' && attrs.label) {
+		return attrs.label
+	}
+
+	// 3. 兼容 { content } 形式的 label
+	if (
+		attrs.label &&
+		typeof attrs.label === 'object' &&
+		typeof attrs.label.content === 'string' &&
+		attrs.label.content
+	) {
+		return attrs.label.content
+	}
+
+	return ''
 }
 
 /**

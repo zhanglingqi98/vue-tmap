@@ -110,10 +110,11 @@ export default {
 			listenerProxy(this.tMap, this)
 			watchProps(this.tMap, this, watchedProps)
 
-			// 4. 按公路 / 水路模式应用底图样式，优先使用合并后的 mapMode
-			await applyMapModeStyle(this.tMap, this.mapMode)
-
+			// 4. 先通知业务侧地图已就绪，避免子覆盖物 init 早于父组件拿到实例
 			this.$emit('init', this.tMap, this.TMap)
+
+			// 5. 按公路 / 水路模式应用底图样式，优先使用合并后的 mapMode
+			await applyMapModeStyle(this.tMap, this.mapMode)
 		},
 		/**
 		 * 销毁地图实例，释放 WebGL 资源。

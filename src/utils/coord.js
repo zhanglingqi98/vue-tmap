@@ -148,13 +148,14 @@ export function toOffset(offset) {
  * @returns {Array<{ lng: number, lat: number }>} 路径点列表
  */
 export function getPolygonPath(polygon) {
-	// 1. 优先读取编辑器返回的 paths
+	// 1. 优先读取编辑器返回的 paths，其次读取 MultiPolygon 的 geometries（几何数据）
+	const geometries =
+		polygon && typeof polygon.getGeometries === 'function'
+			? polygon.getGeometries()
+			: polygon && polygon.geometries
 	const rawPath =
 		(polygon && polygon.paths) ||
-		(polygon &&
-			polygon.geometries &&
-			polygon.geometries[0] &&
-			polygon.geometries[0].paths) ||
+		(geometries && geometries[0] && geometries[0].paths) ||
 		[]
 
 	const path = Array.isArray(rawPath[0]) ? rawPath[0] : rawPath
