@@ -1,6 +1,6 @@
 {
 	"name": "@zhanglingqi98/vue-tmap",
-	"version": "1.4.2",
+	"version": "1.4.3",
 	"private": false,
 	"description": "A Tencent Map Plugin For Vue.js",
 	"keywords": [
